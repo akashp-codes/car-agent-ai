@@ -1,37 +1,43 @@
 # Car Agent AI
 
-An AI-powered customer assistance platform for Tata Motors passenger vehicles. This project combines multi-agent AI, Retrieval-Augmented Generation (RAG), customer authentication, and a support dashboard.
+An AI-powered customer assistance platform for **Tata Motors passenger vehicles**. Car Agent AI combines multi-agent AI, Retrieval-Augmented Generation (RAG), customer authentication, and a support dashboard to assist customers with vehicle enquiries, sales, service requests, test drives, and complaints.
+
+**GitHub Repository:** https://github.com/akashp-codes/car-agent-ai
+
+---
 
 ## Features
 
-### AI Assistant
-- Supervisor agent routes customer questions.
+### 1. AI Assistant
+- Supervisor agent routes customer questions to the appropriate specialist.
 - Sales agent handles vehicle and product enquiries.
-- Service agent handles service-related questions.
+- Service agent assists with service-related questions.
 - RAG retrieves relevant information from vehicle documents.
-- Local language model integration using Ollama.
+- Local LLM integration using Ollama.
 
-### Customer Support
+### 2. Customer Support
 - Customer OTP authentication.
 - Conversation and message management.
-- Service request registration.
+- Service request registration and tracking.
 - Test-drive request registration.
 - Complaint registration and management.
 
-### Admin Dashboard
-- Admin authentication.
-- Support activity overview.
-- View, search, and filter complaints.
-- View and manage service requests.
-- View and manage test-drive requests.
+### 3. Admin Dashboard
+- Secure admin authentication.
+- Overview of customer support activities.
+- View and search complaints, service requests, and test-drive requests.
+- Filter records by status.
 - Update supported request statuses.
 
-### Security
+### 4. Security
 - Environment-based configuration.
 - Password hashing and authentication.
 - OTP expiry, resend cooldown, and attempt limits.
-- API rate limiting and payload validation.
+- API rate limiting.
+- Request payload validation.
 - Protected administrative endpoints.
+
+---
 
 ## Technology Stack
 
@@ -42,16 +48,18 @@ An AI-powered customer assistance platform for Tata Motors passenger vehicles. T
 | Database | PostgreSQL |
 | ORM | SQLAlchemy |
 | Migrations | Alembic |
-| AI orchestration | LangGraph |
-| Language model | Ollama |
+| AI Orchestration | LangGraph |
+| Language Model | Ollama |
 | RAG | ChromaDB, LangChain |
 | Embeddings | Sentence Transformers |
 | Testing | Pytest |
 
+---
+
 ## Project Structure
 
 ```text
-Car Agent AI/
+car-agent-ai/
 ├── backend/
 │   ├── alembic/
 │   │   └── versions/
@@ -65,7 +73,6 @@ Car Agent AI/
 │   │   ├── database/
 │   │   ├── knowledge/
 │   │   │   ├── documents/
-│   │   │   ├── vector_store/
 │   │   │   ├── document_loader.py
 │   │   │   └── vector_store_manager.py
 │   │   ├── models/
@@ -76,6 +83,10 @@ Car Agent AI/
 │   └── alembic.ini
 ├── frontend/
 │   ├── src/
+│   │   ├── App.jsx
+│   │   ├── SupportDashboard.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
 │   ├── package.json
 │   └── vite.config.js
 ├── tests/
@@ -85,25 +96,31 @@ Car Agent AI/
 └── README.md
 ```
 
+---
+
 ## Prerequisites
 
-Install:
+Install the following:
 
 - Python 3.10 or newer.
 - Node.js 18 or newer.
 - PostgreSQL.
-- Ollama and the required local language model.
+- Ollama.
+- Git.
+
+---
 
 ## Installation and Setup
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```powershell
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd "Car Agent AI"
+git clone https://github.com/akashp-codes/car-agent-ai.git
+
+cd car-agent-ai
 ```
 
-### 2. Configure environment variables
+### 2. Configure Environment Variables
 
 Create your local environment file:
 
@@ -111,30 +128,33 @@ Create your local environment file:
 Copy-Item .env.example .env
 ```
 
-Configure database credentials and other required settings in `.env`.
+Configure your local database credentials and other required settings in `.env`.
 
-Never commit `.env` or expose real credentials.
+**Important:** Never commit `.env` or expose passwords, API keys, or authentication secrets.
 
-### 3. Set up the backend
+### 3. Set Up the PostgreSQL Database
 
-```powershell
-cd backend
-
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-
-pip install -r requirements.txt
-```
-
-### 4. Configure PostgreSQL
-
-Create a database named:
+Create a PostgreSQL database named:
 
 ```text
 car_agent_ai
 ```
 
-Configure your database connection in `.env`.
+Configure the database connection using the variables in your `.env` file.
+
+### 4. Set Up the Backend
+
+From the project root:
+
+```powershell
+cd backend
+
+python -m venv .venv
+
+.\.venv\Scripts\Activate.ps1
+
+pip install -r requirements.txt
+```
 
 Apply database migrations:
 
@@ -142,7 +162,7 @@ Apply database migrations:
 alembic upgrade head
 ```
 
-### 5. Start the backend
+### 5. Start the Backend
 
 From the `backend` directory:
 
@@ -158,34 +178,38 @@ Swagger API documentation:
 
 http://127.0.0.1:8000/docs
 
-### 6. Set up the frontend
+### 6. Set Up the Frontend
 
 Open a second terminal:
 
 ```powershell
 cd frontend
+
 npm install
+
 npm run dev
 ```
 
-Open:
+Open the application:
 
 http://localhost:5173
 
+---
+
 ## AI Knowledge Base Setup
 
-The RAG system reads PDF documents from:
+The RAG system reads vehicle PDF documents from:
 
 ```text
 backend/app/knowledge/documents/
 ```
 
-Add vehicle documents that you have permission to use.
+Add vehicle brochures, manuals, and other documents that you have permission to use.
 
-The knowledge system uses:
+The knowledge-base implementation uses:
 
 - PyMuPDF for PDF extraction.
-- LangChain for text splitting.
+- LangChain for document splitting.
 - Sentence Transformers for embeddings.
 - ChromaDB for vector storage.
 
@@ -195,9 +219,11 @@ Generated vector data is stored locally in:
 backend/app/knowledge/vector_store/
 ```
 
-The vector database is excluded from Git because it can be regenerated from source documents.
+The vector database is excluded from Git because it can be regenerated from the source documents.
 
 Use the project's existing knowledge-base creation workflow to generate embeddings after adding documents.
+
+---
 
 ## Running Automated Tests
 
@@ -207,29 +233,55 @@ From the project root:
 .\backend\.venv\Scripts\python.exe -m pytest tests -v
 ```
 
-The current development test suite has successfully completed with 59 passing tests.
+**Current test status:** 59 tests passed in the previously verified backend test run.
+
+---
 
 ## Security Notes
 
 - Keep `.env` private.
-- Use strong administrator passwords.
+- Use strong passwords for administrative accounts.
 - Do not enable mock OTP delivery in production.
 - Configure a real SMS provider before production deployment.
 - Use HTTPS and production-grade database credentials.
 - Review CORS origins and security settings before deployment.
+- Never commit customer data, credentials, or private documents.
 
-## Project Status
+---
 
-The project includes:
+## Current Project Status
 
-- FastAPI backend and PostgreSQL integration.
+Car Agent AI currently includes:
+
 - Multi-agent AI architecture.
-- RAG-based vehicle knowledge retrieval.
-- Customer and administrator authentication.
-- Service, test-drive, and complaint workflows.
-- React customer interface and administrative dashboard.
+- Vehicle knowledge retrieval using RAG.
+- FastAPI backend and PostgreSQL integration.
+- Customer OTP authentication.
+- Admin authentication.
+- Service request management.
+- Test-drive request management.
+- Complaint management.
+- React-based customer interface.
+- Administrative support dashboard.
 - Automated backend tests.
+
+---
+
+## Future Enhancements
+
+Potential improvements include:
+
+- Real SMS OTP integration.
+- Voice-based customer assistance.
+- Multilingual conversations.
+- Vehicle image recognition.
+- Advanced analytics and reporting.
+- Production deployment and monitoring.
+
+---
 
 **Project:** Car Agent AI  
 **Domain:** Automotive Customer Assistance  
 **Focus:** Multi-Agent AI, RAG, Full-Stack Development, and Customer Support Automation
+
+**Repository:** https://github.com/akashp-codes/car-agent-ai
