@@ -1,0 +1,54 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Environment variables (never commit real secrets or API keys)
+.env
+.env.*
+!.env.example
+
+# Logs & OS / IDE files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+
+# Python environments and caches
+.mypy_cache/
+.ruff_cache/
+
+# Build artifacts
+build/
+*.egg
+
+# Generated AI knowledge database
+backend/app/knowledge/vector_store/
+
+# Local knowledge documents (add only documents you have permission to publish)
+backend/app/knowledge/documents/*.pdf
+
+# Additional local caches
+**/.venv/
