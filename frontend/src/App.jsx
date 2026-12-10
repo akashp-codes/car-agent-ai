@@ -63,6 +63,10 @@ export default function App() {
   const [authEmail, setAuthEmail] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [otpChallengeId, setOtpChallengeId] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [developmentOtp, setDevelopmentOtp] = useState("");
+  const [otpExpiresIn, setOtpExpiresIn] = useState(300);
 
   const clearCustomerSession = (message = "") => {
     setCustomerToken("");
@@ -120,38 +124,124 @@ export default function App() {
         name: authName.trim(),
         phone: authPhone.trim(),
       };
+
       if (authEmail.trim()) {
         payload.email = authEmail.trim();
       }
 
-      const response = await fetch(`${API_URL}/api/auth/customer/session`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(
+        `${API_URL}/api/auth/customer/request-otp`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        throw new Error(
-          data?.detail || `Unable to start session (${response.status}).`
-        );
+        const detail = data?.detail;
+        const message =
+          typeof detail === "string"
+            ? detail
+            : Array.isArray(detail)
+              ? detail.map((item) => item.msg || "Invalid input").join(", ")
+              : `Unable to send OTP (${response.status}).`;
+
+        throw new Error(message);
       }
 
-      const data = await response.json();
+      if (!data.challenge_id) {
+        throw new Error("The server did not return an OTP challenge.");
+      }
+
+      setOtpChallengeId(data.challenge_id);
+      setDevelopmentOtp(data.development_otp || "");
+      setOtpExpiresIn(data.expires_in || 300);
+      setOtpCode("");
+      setAuthError("");
+    } catch (err) {
+      setAuthError(err.message || "Unable to request OTP.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (event) => {
+    event.preventDefault();
+    setAuthError("");
+
+    if (!otpChallengeId) {
+      setAuthError("Please request an OTP first.");
+      return;
+    }
+
+    setAuthLoading(true);
+
+    try {
+      const payload = {
+        name: authName.trim(),
+        phone: authPhone.trim(),
+        challenge_id: otpChallengeId,
+        otp: otpCode.trim(),
+      };
+
+      if (authEmail.trim()) {
+        payload.email = authEmail.trim();
+      }
+
+      const response = await fetch(
+        `${API_URL}/api/auth/customer/verify-otp`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const detail = data?.detail;
+        const message =
+          typeof detail === "string"
+            ? detail
+            : Array.isArray(detail)
+              ? detail.map((item) => item.msg || "Invalid input").join(", ")
+              : `OTP verification failed (${response.status}).`;
+
+        throw new Error(message);
+      }
+
+      if (!data.access_token || !data.customer) {
+        throw new Error("The server returned an incomplete customer session.");
+      }
+
       setCustomerToken(data.access_token);
       setCustomerProfile(data.customer);
       setConversationId(null);
       setMessages([]);
+      setQuestion("");
       setError("");
+
       sessionStorage.setItem(
         CUSTOMER_SESSION_KEY,
         JSON.stringify({ access_token: data.access_token })
       );
+
+      setOtpChallengeId("");
+      setOtpCode("");
+      setDevelopmentOtp("");
+      setAuthError("");
     } catch (err) {
-      setAuthError(err.message || "Unable to verify customer details.");
+      setAuthError(err.message || "Unable to verify OTP.");
     } finally {
       setAuthLoading(false);
     }
@@ -752,60 +842,139 @@ export default function App() {
                         </div>
                       )}
 
-                      <form onSubmit={handleCustomerStart} className="mt-4 space-y-3">
-                        <div>
-                          <label className="mb-1 block text-xs font-semibold text-slate-700">
-                            Full Name
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            minLength={2}
-                            maxLength={120}
-                            value={authName}
-                            onChange={(e) => setAuthName(e.target.value)}
-                            placeholder="e.g., Aarav Sharma"
-                            className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-xs font-semibold text-slate-700">
-                            Mobile Number
-                          </label>
-                          <input
-                            type="tel"
-                            required
-                            minLength={10}
-                            maxLength={20}
-                            value={authPhone}
-                            onChange={(e) => setAuthPhone(e.target.value)}
-                            placeholder="e.g., +919876543210"
-                            className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-xs font-semibold text-slate-700">
-                            Email (optional)
-                          </label>
-                          <input
-                            type="email"
-                            value={authEmail}
-                            onChange={(e) => setAuthEmail(e.target.value)}
-                            placeholder="e.g., aarav@example.com"
-                            className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-                          />
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={authLoading}
-                          className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800 disabled:opacity-50"
+                      {!otpChallengeId ? (
+                        <form
+                          onSubmit={handleCustomerStart}
+                          className="mt-4 space-y-3"
                         >
-                          {authLoading ? "Starting session..." : "Start Secure Chat →"}
-                        </button>
-                      </form>
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-700">
+                              Full Name
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              minLength={2}
+                              maxLength={120}
+                              value={authName}
+                              onChange={(e) => setAuthName(e.target.value)}
+                              placeholder="e.g., Aarav Sharma"
+                              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-700">
+                              Mobile Number
+                            </label>
+                            <input
+                              type="tel"
+                              required
+                              minLength={10}
+                              maxLength={20}
+                              value={authPhone}
+                              onChange={(e) => setAuthPhone(e.target.value)}
+                              placeholder="e.g., +919876543210"
+                              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-700">
+                              Email (optional)
+                            </label>
+                            <input
+                              type="email"
+                              value={authEmail}
+                              onChange={(e) => setAuthEmail(e.target.value)}
+                              placeholder="e.g., aarav@example.com"
+                              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+                            />
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={authLoading}
+                            className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800 disabled:opacity-50"
+                          >
+                            {authLoading ? "Sending OTP..." : "Send Verification OTP"}
+                          </button>
+                        </form>
+                      ) : (
+                        <form
+                          onSubmit={handleVerifyOtp}
+                          className="mt-4 space-y-3"
+                        >
+                          <div className="rounded-xl border border-blue-200 bg-blue-50 p-3">
+                            <p className="text-sm font-semibold text-blue-900">
+                              Verify your mobile number
+                            </p>
+                            <p className="mt-1 text-xs text-blue-700">
+                              Enter the six-digit OTP for {authPhone}.
+                            </p>
+                            <p className="mt-1 text-xs text-blue-700">
+                              OTP validity: {otpExpiresIn} seconds.
+                            </p>
+                          </div>
+
+                          {developmentOtp && (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                              <p className="text-xs font-semibold text-amber-800">
+                                Development OTP
+                              </p>
+                              <p className="mt-1 text-2xl font-bold tracking-widest text-amber-900">
+                                {developmentOtp}
+                              </p>
+                              <p className="mt-1 text-xs text-amber-700">
+                                Testing only. Production OTPs should be delivered privately.
+                              </p>
+                            </div>
+                          )}
+
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-slate-700">
+                              Enter 6-digit OTP
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              autoComplete="one-time-code"
+                              required
+                              minLength={6}
+                              maxLength={6}
+                              pattern="[0-9]{6}"
+                              value={otpCode}
+                              onChange={(e) =>
+                                setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                              }
+                              placeholder="Enter OTP"
+                              className="w-full rounded-xl border border-slate-300 px-3 py-3 text-center text-xl font-bold tracking-[0.5em] outline-none focus:border-blue-500"
+                            />
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={authLoading || otpCode.length !== 6}
+                            className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800 disabled:opacity-50"
+                          >
+                            {authLoading ? "Verifying..." : "Verify OTP and Start Chat"}
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={authLoading}
+                            onClick={() => {
+                              setOtpChallengeId("");
+                              setOtpCode("");
+                              setDevelopmentOtp("");
+                              setAuthError("");
+                            }}
+                            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                          >
+                            Change Details
+                          </button>
+                        </form>
+                      )}
                     </div>
                   </div>
                 ) : (
